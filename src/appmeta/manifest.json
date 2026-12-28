@@ -1,0 +1,10 @@
+{
+  "format_version": 1,
+  "id": "app.hobby.froggy_weather",
+  "name": "Froggy Weather",
+  "version": "1.3.3",
+  "api_version": "27.14.0",
+  "description": "Today's weather, with a frog dressed for it. Weather data by Open-Meteo.com (CC BY 4.0).",
+  "author": "heybenchen",
+  "heap_size_kib": 160
+}

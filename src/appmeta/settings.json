@@ -1,0 +1,55 @@
+{
+  "format_version": 1,
+  "version": 1,
+  "fields": {
+    "location": {
+      "label": "Location",
+      "description": "Auto finds the city from the bar's network address.",
+      "type": "geolocation",
+      "default": { "mode": "auto", "name": "Auto" }
+    },
+    "units": {
+      "label": "Units",
+      "description": "Automatic is Fahrenheit in the United States and Celsius elsewhere.",
+      "type": "enum",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "label": "Automatic" },
+        { "value": "fahrenheit", "label": "Fahrenheit" },
+        { "value": "celsius", "label": "Celsius" }
+      ]
+    },
+    "dress": {
+      "label": "Frog dresses for",
+      "type": "enum",
+      "default": "today",
+      "options": [
+        { "value": "today", "label": "The rest of today" },
+        { "value": "now", "label": "Right now" }
+      ]
+    },
+    "feels": {
+      "label": "The frog is",
+      "description": "It dresses by the felt temperature. This shifts it by 4 C / 7 F.",
+      "type": "enum",
+      "default": "normal",
+      "options": [
+        { "value": "normal", "label": "Like most people" },
+        { "value": "cold", "label": "Often cold (dresses warmer)" },
+        { "value": "warm", "label": "Often warm (dresses lighter)" }
+      ]
+    },
+    "range": {
+      "label": "High and low",
+      "description": "Shows the day's high and low under the temperature, beside the frog.",
+      "type": "boolean",
+      "default": true
+    },
+    "parade": {
+      "label": "Frog parade",
+      "description": "Shows every frog in turn, whatever the weather. Turn the wheel for the next one.",
+      "type": "boolean",
+      "default": false
+    }
+  }
+}
