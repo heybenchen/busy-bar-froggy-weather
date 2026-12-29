@@ -1,6 +1,6 @@
-import { close, online, play, readSettings, report, show, type El } from "./device.ts";
-import { act, actsOf, curtain, daysScreen, dayOf, homeScreen, hop, hourlyScreen, loadingScreen, lostScreen, PAGE, SCENES, sceneOf, type View } from "./screen.ts";
-import { slide, slideMs, type Way } from "./slides.ts";
+import { away, close, failures as lost, online, play, readSettings, report, show, type El } from "./device.ts";
+import { act, actsOf, curtain, daysScreen, dayOf, homeScreen, hop, hourlyScreen, loadingScreen, lostScreen, SCENES, sceneOf, type View } from "./screen.ts";
+import { across, BACKDROP, PAGE, PAGE_MS, slide, slideMs, type Side, type Way } from "./slides.ts";
 import { current, fetchForecast, hours, locate, today, usesFahrenheit, week, type Forecast, type Place } from "./weather.ts";
 
 const REFRESH_MS = 15 * 60_000;
@@ -44,9 +44,31 @@ const viewOf = (n: number) => Math.min(n, DAYS);
 /** Until this time something slides, and nothing else is drawn. */
 let slidingUntil = 0;
 let settle: ReturnType<typeof setTimeout> | undefined;
+/** When the views that slide have arrived. */
+let slidEnd = 0;
 /** Where the wheel wants to go. The pages of the days scroll by one after the other, however fast it turns. */
 let goal = 0;
 let paging: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * The files that scroll the days, open and out of sight. That takes the bar more than a second, so it is done while nothing
+ * moves, and before the days are there.
+ */
+let ready: El[] = [];
+/** What they are ready for; empty when they are not. */
+let readyFor = "";
+let preparing = false;
+/** After a request that failed the display is cleared, and the files with it. */
+let lostBefore = 0;
+/** Opened with one request: the bar does nothing else meanwhile. */
+const LOAD = 3;
+/** Open files cost the bar a little all the time. With the frog they are open only for a while after someone was here. */
+let touchedAt = 0;
+const KEEP_MS = 120_000;
+/** Until then the frog answers, and nothing disturbs it. */
+let petUntil = 0;
+const PET_MS = 4_500;
+const near = () => stop >= HOURLY || Date.now() - touchedAt < KEEP_MS;
 
 /** When the chart will be complete. Left before that, it does not show up only to go. */
 let drawnAt = 0;
@@ -92,8 +114,8 @@ function views(): Views | null {
   }
   const days = week(forecast, now);
   const at = [homeScreen(d, outside, scene, daylight, fahrenheit, range), hourlyScreen(h, fahrenheit)];
-  // With fewer days than asked for, the last page is a full one all the same.
-  for (let from = 0; from < days.length; from += PAGE) at.push(daysScreen(days, Math.max(0, Math.min(from, days.length - PAGE)), fahrenheit));
+  // Full pages only. The forecast has always enough days for both.
+  for (let from = 0; from === 0 || from + PAGE <= days.length; from += PAGE) at.push(daysScreen(days, from, fahrenheit));
   made = { scene, at };
   return made;
 }
@@ -104,12 +126,63 @@ function picture(): El[] {
   if (!all) return trouble ? lostScreen(...trouble) : loadingScreen();
   stop = Math.min(stop, all.at.length - 1);
   goal = Math.min(goal, all.at.length - 1);
-  const { els } = all.at[stop]!;
+  if (lost !== lostBefore) {
+    lostBefore = lost;
+    ready = [];
+    readyFor = "";
+  }
+  const els = [...all.at[stop]!.els, ...ready];
   return hopping && Date.now() < hopUntil ? [...els, hopping] : els;
 }
 
 function paint(): void {
-  if (!stopped && Date.now() >= slidingUntil) void show(picture());
+  if (stopped || Date.now() < slidingUntil) return;
+  if (ready.length > 0 && !near()) {
+    ready = [];
+    readyFor = "";
+  }
+  void show(picture());
+  void prepare();
+}
+
+/** How the days scroll from here, and a name for it. Null without a second page. */
+function scroll(all: Views): { side: Side; els: (rest: boolean) => El[]; key: string } | null {
+  const left = all.at[DAYS]!.parts, right = all.at[DAYS + 1]?.parts;
+  if (!right) return null;
+  const side = stop <= DAYS ? "l" : "r";
+  const key = [side, ...[...left, ...right].map((p) => p.section)].join();
+  return { side, els: (rest) => across(left, right, side, rest), key };
+}
+
+/** Opens the files for the next scroll of the days, a few at a time. Each goes the way back once, unseen: that ends where the scroll begins. */
+async function prepare(): Promise<void> {
+  if (preparing) return;
+  preparing = true;
+  const still = () => !stopped && slidingUntil === 0 && paging === undefined && near() && (stop !== 0 || Date.now() >= petUntil);
+  let key = "";
+  try {
+    for (let i = 0; still(); i += LOAD) {
+      const all = views();
+      const next = all && scroll(all);
+      // New numbers or a failure in between: the next repaint begins anew.
+      if (!next || next.key === readyFor || (i > 0 && (next.key !== key || lost !== lostBefore))) return;
+      key = next.key;
+      const wait = next.els(true).map(away);
+      if (i >= wait.length) {
+        readyFor = key;
+        return;
+      }
+      readyFor = "";
+      const back = across(all.at[DAYS]!.parts, all.at[DAYS + 1]!.parts, next.side === "l" ? "r" : "l", false).map(away);
+      const rest = ready.slice(i + LOAD);
+      ready = [...wait.slice(0, i + LOAD), ...rest];
+      await show(picture(), back.slice(i, i + LOAD));
+      // Something moves again: perhaps these were not sent any more.
+      if (!still()) ready = [...wait.slice(0, i), ...rest];
+    }
+  } finally {
+    preparing = false;
+  }
 }
 
 function settled(): void {
@@ -129,33 +202,74 @@ function go(to: number, then = to): void {
   const from = all?.at[stop], into = all?.at[to];
   if (!from || !into || to === stop) return;
   const a = viewOf(stop), b = viewOf(to);
-  const way: Way = a === b ? (to > stop ? "l" : "r") : b > a ? "u" : "d";
+  if (a === b) {
+    if (slidingUntil === 0 || paging !== undefined || Date.now() >= slidEnd) void page(to, then, all);
+    else {
+      // The days are still coming in: first that.
+      goal = then;
+      paging = setTimeout(arrived, slidEnd - Date.now());
+    }
+    return;
+  }
+  const way: Way = b > a ? "u" : "d";
   const chart = (view: View) => view.els.find((e) => e.id === "chart")!;
   const over = b === HOURLY ? [chart(into), curtain("open")] : a === HOURLY && Date.now() >= drawnAt ? [chart(from), curtain(way === "u" ? "u" : "d")] : [];
   stop = to;
   goal = then;
   if (paging !== undefined) clearTimeout(paging);
-  const ms = slideMs(way, b === HOURLY);
+  const ms = slideMs(b === HOURLY);
   if (b === HOURLY) drawnAt = Date.now() + ms;
-  const sideways = a === b;
-  // Between the views the next tick cuts in at once, unless the wheel has more stops waiting.
-  const waits = sideways || then !== to;
+  // The next tick cuts in at once, unless the wheel has more stops waiting.
+  const waits = then !== to;
   paging = waits ? setTimeout(arrived, 3000) : undefined;
   hopUntil = 0;
   slidingUntil = Infinity;
+  slidEnd = Date.now() + ms + 50;
   if (settle !== undefined) clearTimeout(settle);
   // With a good reserve for a bar that is busy: the last pictures hardly differ. The time counts from the moment the bar
   // has begun, unless the next tick has come in the meantime.
   const id = (settle = setTimeout(settled, 3000));
-  void play(slide(from.parts, into.parts, way, over), from.els, ms).then(() => {
+  void play(slide(from.parts, into.parts, way, over), [...from.els, ...ready], ms).then(() => {
     if (settle !== id || stopped) return;
     clearTimeout(id);
-    settle = setTimeout(settled, ms * (sideways ? 2 : 1.5) + 80);
+    settle = setTimeout(settled, ms * 1.5 + 80);
     if (waits) {
       clearTimeout(paging);
-      paging = setTimeout(arrived, slideMs(way, false));
+      paging = setTimeout(arrived, slideMs(false));
     }
   });
+}
+
+/** From one page of the days to the other. If the files are not open yet, at once and without a scroll: the wheel does not wait. */
+async function page(to: number, then: number, all: Views): Promise<void> {
+  if (settle !== undefined) clearTimeout(settle);
+  if (paging !== undefined) clearTimeout(paging);
+  const id = (paging = setTimeout(arrived, 5000));
+  goal = then;
+  hopUntil = 0;
+  const next = scroll(all)!;
+  const from = picture();
+  stop = to;
+  if (next.key === readyFor) {
+    slidingUntil = Infinity;
+    const wait = next.els(true);
+    const began = Date.now();
+    await play([BACKDROP, ...next.els(false)], from, PAGE_MS, wait);
+    // They rest now where the way back begins, if the bar has heard of it before the end.
+    const inTime = Date.now() - began < PAGE_MS * 0.8;
+    ready = inTime ? wait.map(away) : [];
+    readyFor = inTime ? scroll(all)!.key : "";
+    if (paging !== id || stopped) return;
+    settle = setTimeout(settled, PAGE_MS * 1.5 + 80);
+    paging = setTimeout(arrived, PAGE_MS);
+  } else {
+    slidingUntil = 0;
+    await show(picture());
+    if (paging !== id || stopped) return;
+    arrived();
+    paint();
+  }
+  clearTimeout(id);
 }
 
 /** Start: the frog is petted, and answers with something that fits its weather. Over the other views it hops through. */
@@ -177,7 +291,8 @@ function pet(): void {
   const scene = all ? all.scene : trouble ? "lost" : "load";
   const acts = actsOf(scene);
   if (acts === 0) return;
-  void show(picture(), act(scene, pets++ % acts));
+  petUntil = Date.now() + PET_MS;
+  void show(picture(), [act(scene, pets++ % acts)]);
   stepAt = Date.now();
 }
 
@@ -239,7 +354,7 @@ async function start(): Promise<void> {
   shift = s["feels"] === "warm" ? 4 : s["feels"] === "cold" ? -4 : 0;
   parade = s["parade"] === true;
   range = s["range"] !== false;
-  stepAt = Date.now();
+  stepAt = touchedAt = Date.now();
   await refresh();
 }
 
@@ -253,6 +368,7 @@ function main(): void {
 
   const unbind = listen("input", (event) => {
     if (stopped) return;
+    touchedAt = Date.now();
     if (event.key === "encoder") return turn(event.delta);
     if (event.action !== "short") return;
     if (event.key === "ok" && forecast) {

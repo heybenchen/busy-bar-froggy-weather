@@ -29,6 +29,7 @@ def bake(name, parts, fps):
         subprocess.run([sys.executable, CONVERTER, "-o", out / f"{name}.anim", t / "in.zip"], check=True)
     size = (out / f"{name}.anim").stat().st_size; total += size
     print(name, n, "frames", size)
+    return out / f"{name}.anim"
 
 
 def play(fn, n):

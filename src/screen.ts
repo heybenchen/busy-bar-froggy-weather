@@ -2,7 +2,7 @@
 import { chart, CHART_H, CHART_W, QUARTER } from "./chart.ts";
 import { OVER, type El } from "./device.ts";
 import ACTS from "./scenes.json";
-import type { Part } from "./slides.ts";
+import { DAY_W, PAGE, type Part } from "./slides.ts";
 import { chanceShown, type Day, type Hours, type Kind, type Now } from "./weather.ts";
 
 const WHITE = "#FFFFFFFF";
@@ -143,10 +143,6 @@ export function homeScreen(d: Day, now: Now, scene: string, daylight: boolean, f
   parts.push({ name: "sky", section: icon, x, y: 0 });
   return view;
 }
-
-/** One day of the forecast is this wide: three are in view. */
-const DAY_W = 24;
-export const PAGE = 3;
 
 /** Three days side by side, from day `from` on. Today's name is white. */
 export function daysScreen(days: Day[], from: number, fahrenheit: boolean): View {

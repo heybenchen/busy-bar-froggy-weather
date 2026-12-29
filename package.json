@@ -1,7 +1,7 @@
 {
   "name": "froggy-weather",
   "private": true,
-  "version": "1.3.3",
+  "version": "1.3.6",
   "description": "Today's weather, with a frog dressed for it",
   "author": "heybenchen",
   "type": "module",

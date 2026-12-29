@@ -7,7 +7,7 @@ Today's weather, with a frog dressed for it. Runs on the Bar itself; needs firmw
 - **Beside the frog:** the temperature now, large; under it the day's high and low (a setting turns them off). On a dry day, a picture of the sky as
   it is now; otherwise what is going to fall, and its chance.
 - **Wheel:** one tick on, today by the hour; another, the days ahead, today first. From there every tick brings the next
-  three days, nine in all. The other way it all comes back, to the frog. The three views slide up and down, the days
+  three days, six in all. The other way it all comes back, to the frog. The three views slide up and down, the days
   sideways.
 - **OK:** the next view: the frog, the hours, the days, and round again.
 - **Start:** pets the frog. Each press brings the next reaction: some go with the weather, some with the clothes.
@@ -44,8 +44,10 @@ Node 24. `npm install`, `npm run build`, then with the Bar on USB: `npm run app:
 The art is drawn by `tools/`: `python3 tools/bake.py <busybar-firmware checkout>`.
 
 The movements between the views are files too: an app that moves things by itself gets a few pictures a second, while the
-Bar plays an animation file at its full rate. `tools/slides.py` makes one for every number, day and icon in every direction
-it can go, 40 pictures a second; `src/slides.ts` puts them together and starts them with a single request.
+Bar plays an animation file at its full rate. `tools/slides.py` makes one for every number, day and icon, up and down, 40
+pictures a second; `src/slides.ts` puts them together and starts them with a single request. The days
+scroll sideways the same way. To open so many files takes the Bar a second or more, so the app opens them
+beforehand, out of sight, and keeps them open: the scroll then starts as soon as the wheel turns.
 `tools/glyphs.json` holds the shapes of the Bar's own letters for that, read off the emulator by `tools/glyphs.py`.
 
 ## Credits

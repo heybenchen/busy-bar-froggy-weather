@@ -51,7 +51,7 @@ export type Hours = {
 export type Day = { kind: Kind; sky: Sky; high: number; low: number; chance: number; fall: Fall; weekday: string; step: number; bright: boolean };
 
 /** Today and the days after it that the wheel goes through. One more is asked for, so that there are as many after midnight. */
-export const DAYS = 9;
+export const DAYS = 6;
 
 /** From here on a chance is worth showing, and an hour of rain worth dressing for. */
 const CHANCE_SHOWN = 20;
