@@ -22,35 +22,13 @@ is over is darker.
 
 ## What the frog wears
 
+![Every combination of weather and felt temperature, by day and by night](docs/combinations.gif)
+
 It goes by the felt temperature (with wind and humidity), averaged over what is left of the day between 8:00 and 22:00.
 When the rain has passed, the raincoat comes off; when the evening gets cold, the jacket goes on.
 
-| Feels like | Clothes | Their reaction |
-|---|---|---|
-| below -8 C / 18 F | parka with a fur hood, scarf over the mouth | freezes solid; cocoa |
-| to 1 C / 34 F | quilted jacket, beanie and scarf | cocoa |
-| to 7 C / 45 F | jacket and beanie, or earmuffs under clouds | the beanie slips over its eyes; cocoa |
-| to 13 C / 55 F | leather jacket with a fur collar | zips itself in |
-| to 18 C / 64 F | sweater | blows a heart of steam from its tea |
-| to 23 C / 73 F | whatever goes with the weather | sunglasses: lifts them and winks |
-| to 28 C / 82 F | the same, without sweater or scarf | bubble gum; an ice lolly, too fast |
-| above | sunhat and swim ring | an iced drink; melts |
-
-It wears **sunglasses** on every comfortable sunny day, and already from the beanie up under a clear sky with a UV index
-of 5 or more.
-
-| Weather | What changes | Its reactions |
-|---|---|---|
-| Sunny | | skips a stone; cannonball when it is warm; skates when it freezes |
-| Partly cloudy | a daisy from the sweater up | catches a fly; a butterfly; when cold, a cloud for a hat |
-| Cloudy | sweater and tea up to 23 C / 73 F; pants and wipes its brow above 28 C / 82 F | a cloud for a hat |
-| Wind (40 km/h / 25 mph and up) | the scarf flies | a leaf in the face; flies off under one |
-| Rain | raincoat, with a scarf when cold; only a rain hat when warm | leaf umbrella; jumps in the puddle |
-| Storm | under a mushroom, in a jacket, a sweater or nothing | gets zapped; peeks out |
-| Snowstorm (feels below 1 C / 34 F: a storm on a day up to 3 C / 37 F, or snow in a strong wind) | the two coldest outfits | snows in up to the eyes; throws a snowball at you |
-| Snow | the three coldest outfits | throws a snowball at you; a snowflake on its tongue |
-| Fog | a lantern, with coat and scarf when cold | clears the fog; boo |
-| Clear night | asleep: quilt and northern lights, pyjamas, nightcap, or on top of it all | a firefly on its nose; a shooting star |
+Strong sun is a clear sky with a UV index of 5 or more. Windy starts at 40 km/h (25 mph). A storm becomes a snowstorm
+when it feels below 1 °C (34 °F), unless the day gets warmer than 3 °C (37 °F); snow in a strong wind is a snowstorm too.
 
 ## Settings
 
